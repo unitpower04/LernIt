@@ -1,0 +1,10 @@
+{
+  "name": "Tresenrunde",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "cd tresenrunde && npm install",
+  "postAttachCommand": "cd tresenrunde && npm run dev",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "Tresenrunde", "onAutoForward": "openBrowser" }
+  }
+}

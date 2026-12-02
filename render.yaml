@@ -1,0 +1,15 @@
+# Render-Blueprint für Tresenrunde (kostenloser Plan, dauerhafter Link).
+# Vercel eignet sich nicht, weil die Online-Lobbys einen dauerhaft laufenden
+# Node-Server mit WebSockets brauchen.
+services:
+  - type: web
+    name: tresenrunde
+    runtime: node
+    plan: free
+    rootDir: tresenrunde
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run serve
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

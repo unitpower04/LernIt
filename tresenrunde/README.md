@@ -38,3 +38,11 @@ npm run check      # Typecheck, Tests, Build, E2E
 - Jede Aktion trägt die zuletzt gesehene Version. Doppelklicks und verspätete Aktionen werden mit einer Meldung abgewiesen (Abstimmungen und Pferdewahl dürfen parallel erfolgen).
 - Reload/Verbindungsabbruch: Das Sitzungs-Token liegt im `sessionStorage` des Tabs, die Person landet wieder in ihrer Runde. Wer den Tab geschlossen hat, tritt mit gleichem Namen wieder bei und übernimmt den Platz.
 - Lobbys verschwinden nach 30 Minuten ohne Verbindung oder bei Server-Neustart. Ist der Host länger als 30 s offline, wird der Host weitergegeben.
+
+## Im Browser testen, ohne etwas herunterzuladen
+
+**GitHub Codespaces (sofort, ohne Konto bei anderen Diensten):** Im Repo auf GitHub „Code → Codespaces → … → New with options“, Branch wählen, Konfiguration „Tresenrunde“, „Create codespace“. Pakete werden installiert, der Server startet und Port 5173 öffnet sich im Browser. Für Mitspielende den Port im Tab „Ports“ auf *Public* stellen und die Adresse teilen.
+
+**Render (dauerhafter Link, kostenloser Plan):** Auf render.com mit GitHub anmelden, „New → Blueprint“, dieses Repo wählen – `render.yaml` im Repo-Root richtet alles ein. Der kostenlose Dienst schläft nach 15 Minuten ohne Besuch ein (erster Aufruf dauert dann ca. 1 Minute; laufende Lobbys gehen dabei verloren).
+
+Vercel passt hier nicht: Die Online-Lobbys brauchen einen dauerhaft laufenden Server mit WebSockets.
