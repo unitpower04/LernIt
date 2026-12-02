@@ -39,19 +39,74 @@ test('Kings Cup lokal: Hausregel, Karten bis zum vierten König', async ({ page 
   await expect(page.getByLabel('Titel Sieben')).toHaveValue('Hausregel Sieben');
 });
 
-test('Pferderennen lokal: Wahl, Rennen, Zieleinlauf, Revanche', async ({ page }) => {
-  await setupLocal(page, 'pferderennen');
-  await startLocal(page);
-  await page.getByRole('button', { name: /Herz/ }).click();
-  await page.getByRole('button', { name: /Pik/ }).click();
-  await page.getByRole('button', { name: /Herz/ }).click();
-  for (let i = 0; i < 200; i++) {
-    if (await page.getByText(/gewinnt!/).isVisible()) break;
-    await page.getByRole('button', { name: 'Karte aufdecken' }).click();
+/** Führt auf einer Seite alle sichtbaren Werwolf-Nachtaktionen aus (eine Wahl pro Rolle). */
+async function wwActions(page: import('@playwright/test').Page) {
+  const pick = async (heading: RegExp) => {
+    const block = page.locator('.stack', { has: page.getByText(heading) }).last();
+    if (await block.isVisible().catch(() => false)) {
+      const opt = block.locator('.ww-pick:not(.on)').filter({ hasNotText: '(du)' }).first();
+      if (await opt.isVisible().catch(() => false)) await opt.click();
+    }
+  };
+  if (await page.getByText(/Amor: Wähle zwei Verliebte/).isVisible()) {
+    const picks = page.locator('.ww-pick');
+    await picks.nth(0).click(); await picks.nth(1).click();
+    await page.getByRole('button', { name: 'Pfeil abschießen' }).click();
   }
-  await expect(page.getByText(/gewinnt!/)).toBeVisible();
-  await page.getByRole('button', { name: 'Revanche' }).click();
-  await expect(page.getByText(/auf welches Pferd/)).toBeVisible();
+  await pick(/Heiler: Wen schützt du/);
+  if (await page.getByText(/Seherin: Wessen Rolle/).isVisible() && !(await page.getByTestId('seer-result').isVisible())) await pick(/Seherin: Wessen Rolle/);
+  await pick(/Werwölfe: Wer wird euer Opfer/);
+  const nothing = page.getByRole('button', { name: 'Nichts tun' });
+  if (await nothing.isVisible()) await nothing.click();
+}
+
+test('Werwolf auf einem Handy (App erzählt): Rollen weitergeben, Nacht, Morgen, Tag', async ({ page }) => {
+  await setupLocal(page, 'werwolf', ['Alex', 'Bo', 'Cem', 'Dana', 'Emil']);
+  await startLocal(page);
+  for (let i = 0; i < 5; i++) {
+    await passIfNeeded(page);
+    await page.getByTestId('role-hidden').click();
+    await expect(page.getByTestId('role-card')).toBeVisible();
+    await page.getByRole('button', { name: /Verstanden/ }).click();
+  }
+  // Zwei Runden reihum weitergeben
+  for (let i = 0; i < 10; i++) {
+    await passIfNeeded(page);
+    await wwActions(page);
+    await page.getByRole('button', { name: /Fertig – Handy weitergeben/ }).click();
+  }
+  await expect(page.getByTestId('ww-announce')).toContainText('Es wird Morgen');
+  await page.getByRole('button', { name: 'Weiter zum Tag' }).click();
+  // Ggf. Jäger-Schuss
+  if (await page.getByText(/war der Jäger/).first().isVisible()) await page.locator('.ww-pick').first().click();
+  await expect(page.getByText('Wer wird Hauptmann?').or(page.getByText(/Das Dorf gewinnt|Werwölfe gewinnen/))).toBeVisible();
+  if (await page.getByText('Wer wird Hauptmann?').isVisible()) {
+    await page.locator('.ww-pick').first().click();
+    await expect(page.getByText(/Wer wird verurteilt/)).toBeVisible();
+    await page.locator('.ww-pick').first().click();
+    await expect(page.getByRole('button', { name: 'Die Nacht beginnt' }).or(page.getByText(/Jäger|Hauptmann/).first())).toBeVisible();
+  }
+});
+
+test('Werwolf auf einem Handy mit Spielleitung', async ({ page }) => {
+  await setupLocal(page, 'werwolf', ['Alex', 'Bo', 'Cem', 'Dana', 'Emil']);
+  await page.getByRole('button', { name: /Eine Person als Spielleitung/ }).click();
+  await startLocal(page);
+  for (let i = 0; i < 5; i++) {
+    await passIfNeeded(page);
+    await page.getByTestId('role-hidden').click();
+    await page.getByRole('button', { name: /Verstanden/ }).click();
+  }
+  await expect(page.getByTestId('pass-gate')).toContainText('die Spielleitung');
+  await passIfNeeded(page);
+  await expect(page.locator('.ww-vil')).toHaveCount(5);
+  await expect(page.locator('.ww-vil .ww-r').first()).toBeVisible(); // Spielleitung sieht alle Rollen
+  await page.getByRole('button', { name: 'Erste Nacht beginnen' }).click();
+  for (let i = 0; i < 8 && !(await page.getByText('Es wird Morgen').isVisible()); i++) {
+    await wwActions(page);
+    await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  }
+  await expect(page.getByTestId('ww-announce')).toContainText('Es wird Morgen');
 });
 
 test('10.000 lokal: komplette Partie bis zum Ergebnis', async ({ page }) => {

@@ -22,6 +22,8 @@ export interface Room {
   config: any;
   /** Spieler-IDs in Sitzreihenfolge der laufenden Runde. */
   seats: string[];
+  /** Spielleitung ohne Sitz (nur Werwolf mit Erzähler). */
+  narratorId: string | null;
   state: any;
   version: number;
   barrier: number;
@@ -59,7 +61,7 @@ export class RoomManager {
     const t = this.now();
     this.rooms.set(code, {
       code, gameId: gameId as GameId, hostId: p.id, players: [p], status: 'lobby',
-      config: defaultConfigFor(gameId as GameId), seats: [], state: null, version: 0, barrier: 0,
+      config: defaultConfigFor(gameId as GameId), seats: [], narratorId: null, state: null, version: 0, barrier: 0,
       lastActedAt: new Map(), createdAt: t, touchedAt: t,
     });
     return { ok: true, code, token: p.token, playerId: p.id };
@@ -135,12 +137,14 @@ export class RoomManager {
   start(room: Room, playerId: string): Ack {
     if (room.hostId !== playerId) return err('Nur der Host startet die Runde.', 'HOST');
     const meta = META[room.gameId];
-    const active = room.players.filter((p) => p.connections > 0);
-    if (active.length < meta.min) return err(`${meta.name} braucht mindestens ${meta.min} verbundene Personen (gerade ${active.length}).`, 'TOO_FEW');
+    const narrator = GAMES[room.gameId].usesNarrator?.(room.config) ? room.hostId : null;
+    const active = room.players.filter((p) => p.connections > 0 && p.id !== narrator);
+    if (active.length < meta.min) return err(`${meta.name} braucht mindestens ${meta.min} verbundene Mitspielende${narrator ? ' plus Spielleitung' : ''} (gerade ${active.length}).`, 'TOO_FEW');
     if (active.length > meta.max) return err(`${meta.name} erlaubt höchstens ${meta.max} Personen.`, 'FULL');
     // Wer offline ist, verlässt die Lobby beim Start.
     room.players = room.players.filter((p) => p.connections > 0 || p.id === room.hostId);
     room.seats = active.map((p) => p.id);
+    room.narratorId = narrator;
     room.state = GAMES[room.gameId].setup(active.map((p) => p.name), room.config, 'online', this.rng);
     room.status = 'playing';
     room.lastActedAt.clear();
@@ -153,14 +157,15 @@ export class RoomManager {
     room.status = 'lobby';
     room.state = null;
     room.seats = [];
+    room.narratorId = null;
     this.bump(room, true);
     return { ok: true };
   }
 
   action(room: Room, playerId: string, action: any, clientVersion: unknown): Ack {
     if (room.status !== 'playing' || !room.state) return err('Gerade läuft keine Runde.', 'STATE');
-    const seat = room.seats.indexOf(playerId);
-    if (seat < 0) return err('Du schaust in dieser Runde nur zu.', 'SPECTATOR');
+    const seat = room.narratorId === playerId ? -2 : room.seats.indexOf(playerId);
+    if (seat === -1) return err('Du schaust in dieser Runde nur zu.', 'SPECTATOR');
     if (!action || typeof action !== 'object' || typeof action.type !== 'string') return err('Ungültige Aktion.', 'INVALID');
     const v = typeof clientVersion === 'number' ? clientVersion : -1;
     const concurrent = CONCURRENT_ACTIONS.has(action.type);
@@ -189,7 +194,7 @@ export class RoomManager {
   snapshot(room: Room, playerId: string): RoomSnapshot {
     const def = GAMES[room.gameId];
     const seat = room.seats.indexOf(playerId);
-    const mySeat = room.status === 'playing' && seat >= 0 ? seat : null;
+    const mySeat = room.status !== 'playing' ? null : room.narratorId === playerId ? -2 : seat >= 0 ? seat : null;
     const meta = META[room.gameId];
     return {
       code: room.code,
@@ -198,6 +203,7 @@ export class RoomManager {
       you: playerId,
       isHost: room.hostId === playerId,
       seat: mySeat,
+      narratorId: room.status === 'playing' ? room.narratorId : null,
       players: room.players.map((p) => ({
         id: p.id, name: p.name, connected: p.connections > 0, isHost: p.id === room.hostId,
         seat: room.status === 'playing' && room.seats.includes(p.id) ? room.seats.indexOf(p.id) : null,

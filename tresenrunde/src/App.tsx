@@ -157,7 +157,7 @@ function Shell({ id, config, title, onLeave, children, status, names, right }: {
       <main className="wrap">
         {status && (
           <div className="turnbar" aria-live="polite">
-            {status.actor !== null && !status.over && <Avatar name={names[status.actor] ?? '?'} i={status.actor} />}
+            {status.actor !== null && status.actor >= 0 && !status.over && <Avatar name={names[status.actor] ?? '?'} i={status.actor} />}
             <span className="who" data-testid="status-hint">{status.hint}</span>
           </div>
         )}
@@ -198,6 +198,7 @@ function LocalPage({ id }: { id: GameId }) {
         <section className="panel stack">
           <h2 className="h2">Wer spielt mit?</h2>
           <PlayerEditor names={names} setNames={setNames} min={m.min} max={m.max} />
+          {id === 'werwolf' && config.narrator && <p className="notice" style={{ margin: 0 }}>Die Spielleitung spielt nicht mit – ihren Namen bitte nicht in die Liste eintragen.</p>}
         </section>
         <section className="panel stack">
           <h2 className="h2">{id === 'kingscup' ? 'Regeln je Kartenwert (Hausregeln)' : 'Variante'}</h2>
@@ -247,7 +248,7 @@ function LocalGame({ id, config, game, setGame, onLeave }: {
   return (
     <Shell id={id} config={config} status={needGate ? null : status} names={game.names} onLeave={() => { if (confirm('Spiel verlassen? Der Spielstand geht verloren.')) onLeave(); }}>
       {needGate ? (
-        <PassGate name={game.names[status.privateFor!]} onConfirm={() => setConfirmed(status.privateFor)} />
+        <PassGate name={status.privateFor === -2 ? 'die Spielleitung' : game.names[status.privateFor!]} onConfirm={() => setConfirmed(status.privateFor)} />
       ) : (
         <>
           <View v={view} seat={holder} act={act} mode="local" isHost busy={false} status={status} names={game.names} />
@@ -470,7 +471,7 @@ function Lobby({ room, run, leave }: { room: ReturnType<typeof useRoom>; run: (e
                 </div>
               ))}
             </div>
-            <p className={connected < m.min ? 'notice' : 'muted'} style={{ margin: 0 }}>{m.name}: mindestens {m.min}, höchstens {m.max} Personen.</p>
+            <p className={connected < m.min ? 'notice' : 'muted'} style={{ margin: 0 }}>{m.name}: mindestens {m.min}, höchstens {m.max} Personen{snap.gameId === 'werwolf' && snap.config.narrator ? ' – plus der Host als Spielleitung (spielt nicht mit)' : ''}.</p>
             {snap.isHost ? (
               <button className="btn huge primary" onClick={async () => { if (dirty) await run('setConfig', { config: draft }); run('start'); }} data-testid="start">Runde starten</button>
             ) : <p className="banner">Warte, bis der Host die Runde startet …</p>}

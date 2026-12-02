@@ -1,6 +1,6 @@
 import type { GameDef, GameId } from '../types';
 import { kingscup } from './kingscup';
-import { pferderennen } from './pferderennen';
+import { werwolf } from './werwolf';
 import { busfahrer } from './busfahrer';
 import { maexchen } from './maexchen';
 import { nochnie } from './nochnie';
@@ -9,5 +9,5 @@ import { zehntausend } from './zehntausend';
 import { schocken } from './schocken';
 
 export const GAMES: Record<GameId, GameDef> = {
-  kingscup, pferderennen, busfahrer, maexchen, nochnie, wereher, zehntausend, schocken,
+  kingscup, werwolf, busfahrer, maexchen, nochnie, wereher, zehntausend, schocken,
 };

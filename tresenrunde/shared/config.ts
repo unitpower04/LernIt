@@ -19,8 +19,17 @@ export function sanitizeConfig(id: GameId, raw: any): any {
       }]));
       return { endOnFourthKing: bool(c.endOnFourthKing, d.endOnFourthKing), rules };
     }
-    case 'pferderennen':
-      return { trackLength: clampInt(c.trackLength, 7, 4, 12), hurdles: bool(c.hurdles, true) };
+    case 'werwolf': {
+      const d = DEFAULT_CONFIG.werwolf;
+      const r = c.roles ?? {};
+      return {
+        narrator: bool(c.narrator, d.narrator), wolves: clampInt(c.wolves, 0, 0, 6),
+        roles: Object.fromEntries(Object.keys(d.roles).map((k) => [k, bool(r[k], (d.roles as any)[k])])),
+        hauptmann: bool(c.hauptmann, d.hauptmann), revealRoles: bool(c.revealRoles, d.revealRoles),
+        wolvesWinOnParity: bool(c.wolvesWinOnParity, d.wolvesWinOnParity), healerSameTwice: bool(c.healerSameTwice, d.healerSameTwice),
+        healerSelf: bool(c.healerSelf, d.healerSelf), girlRisk: clampInt(c.girlRisk, d.girlRisk, 0, 100), deadSeeAll: bool(c.deadSeeAll, d.deadSeeAll),
+      };
+    }
     case 'busfahrer':
       return {
         equalCountsWrong: bool(c.equalCountsWrong, true),

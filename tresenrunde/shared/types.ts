@@ -1,7 +1,7 @@
 import type { Rng } from './rng';
 
 export type GameId =
-  | 'kingscup' | 'pferderennen' | 'busfahrer' | 'maexchen'
+  | 'kingscup' | 'werwolf' | 'busfahrer' | 'maexchen'
   | 'nochnie' | 'wereher' | 'zehntausend' | 'schocken';
 
 export type Mode = 'local' | 'online';
@@ -31,6 +31,8 @@ export interface GameDef<S = any, A = any, C = any> {
   /** Sicht für einen Sitz (null = öffentliche Sicht ohne Privates). */
   view(state: S, seat: number | null): unknown;
   status(state: S): Status;
+  /** Spielt der Host als Spielleitung ohne eigenen Sitz mit? */
+  usesNarrator?(config: C): boolean;
 }
 
 export class GameError extends Error {

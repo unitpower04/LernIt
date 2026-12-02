@@ -149,7 +149,34 @@ export function VariantEditor({ id, config, onChange, disabled }: { id: GameId; 
   let fields: ReactNode = null;
   switch (id) {
     case 'kingscup': return <KingsRulesEditor config={config} onChange={onChange} disabled={disabled} />;
-    case 'pferderennen': fields = [num('trackLength', 'Streckenlänge (Felder)', 4, 12), chk('hurdles', 'Mit Hürdenkarten')]; break;
+    case 'werwolf': {
+      const role = (k: string, label: string) => (
+        <label className="row" key={k} style={{ cursor: 'pointer' }}>
+          <input type="checkbox" style={{ width: 22, height: 22 }} disabled={disabled} checked={!!config.roles[k]} onChange={(e) => set({ roles: { ...config.roles, [k]: e.target.checked } })} />
+          <span>{label}</span>
+        </label>
+      );
+      fields = [
+        <div key="narr" className="stack">
+          <span className="lbl">Wer erzählt?</span>
+          <div className="row">
+            <button type="button" className={`btn${!config.narrator ? ' primary sel' : ''}`} disabled={disabled} onClick={() => set({ narrator: false })}>📢 Die App (alle spielen mit)</button>
+            <button type="button" className={`btn${config.narrator ? ' primary sel' : ''}`} disabled={disabled} onClick={() => set({ narrator: true })}>🎙️ Eine Person als Spielleitung</button>
+          </div>
+          <span className="muted" style={{ fontSize: 14 }}>{config.narrator ? 'Die Spielleitung spielt nicht mit, sieht alles und liest die Ansagen vor. Online ist das der Host.' : 'Die App sagt per Sprachausgabe an („Die Werwölfe erwachen …“) und schaltet automatisch weiter.'}</span>
+        </div>,
+        num('wolves', 'Anzahl Werwölfe (0 = automatisch)', 0, 6),
+        <div key="roles" className="row" style={{ gap: '6px 18px' }}>{role('seherin', 'Seherin')}{role('hexe', 'Hexe')}{role('jaeger', 'Jäger')}{role('heiler', 'Heiler')}{role('amor', 'Amor')}{role('maedchen', 'Kleines Mädchen')}</div>,
+        chk('hauptmann', 'Hauptmann wählen (Stimme zählt doppelt)'),
+        chk('revealRoles', 'Rolle von Toten aufdecken'),
+        chk('wolvesWinOnParity', 'Wölfe gewinnen, sobald sie gleich viele sind'),
+        chk('healerSelf', 'Heiler darf sich selbst schützen'),
+        chk('healerSameTwice', 'Heiler darf dieselbe Person zweimal hintereinander schützen'),
+        num('girlRisk', 'Risiko beim Blinzeln (%)', 0, 100, 5),
+        chk('deadSeeAll', 'Tote sehen online alle Rollen (Geistermodus)'),
+      ];
+      break;
+    }
     case 'busfahrer': fields = [chk('equalCountsWrong', 'Gleicher Wert zählt als falsch'), num('finaleCards', 'Karten im Finale', 3, 7), num('finaleMaxAttempts', 'Versuche im Finale', 1, 10)]; break;
     case 'maexchen': fields = [num('lives', 'Leben pro Person', 1, 9), num('maexchenLoss', 'Lebensverlust bei Mäxchen', 1, 3)]; break;
     case 'nochnie': fields = [

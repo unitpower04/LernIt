@@ -7,7 +7,9 @@ export interface RoomSnapshot {
   status: 'lobby' | 'playing';
   you: string;
   isHost: boolean;
+  /** -2 = Spielleitung (Werwolf). */
   seat: number | null;
+  narratorId: string | null;
   players: PlayerInfo[];
   config: any;
   version: number;
@@ -24,4 +26,4 @@ export const CODE_LENGTH = 4;
 export const normalizeCode = (c: string) => (c || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, CODE_LENGTH);
 export const cleanName = (n: unknown) => (typeof n === 'string' ? n.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
 /** Aktionen, die mehrere Personen gleichzeitig abgeben dürfen. */
-export const CONCURRENT_ACTIONS = new Set(['vote', 'pick']);
+export const CONCURRENT_ACTIONS = new Set(['vote', 'pick', 'ready', 'ack', 'wolf', 'peek', 'dayVote', 'electVote']);

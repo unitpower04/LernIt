@@ -3,7 +3,7 @@ import { scoreSelection } from '../shared/games/zehntausend';
 
 export async function setupLocal(page: Page, id: string, names = ['Alex', 'Bo', 'Cem']) {
   await page.goto(`/spiel/${id}`);
-  await page.getByRole('listitem').filter({ hasText: 'Auf einem Handy' }).click();
+  await page.locator('.modes').getByRole('listitem').filter({ hasText: 'Auf einem Handy' }).click();
   // Vorhandene Namen leeren
   while (await page.getByRole('button', { name: /entfernen$/ }).count()) await page.getByRole('button', { name: /entfernen$/ }).first().click();
   for (const n of names) {

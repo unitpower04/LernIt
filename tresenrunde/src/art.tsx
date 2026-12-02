@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { APP_NAME } from '../shared/brand';
 import { isRed, RANK_LABEL, SUIT_SYMBOL, type Card } from '../shared/cards';
 import type { GameId } from '../shared/types';
+import { WolfHead } from './games/werwolfArt';
 
 const INK = '#141a3c';
 const CREAM = '#fffdf6';
@@ -88,12 +89,13 @@ const ART: Record<GameId, ReactNode> = {
       <circle cx="70" cy="40" r="6" fill="#fff" /><circle cx="110" cy="30" r="6" fill="#fff" /><circle cx="150" cy="40" r="6" fill="#fff" />
     </svg>
   ),
-  pferderennen: (
+  werwolf: (
     <svg viewBox="0 0 220 180" aria-hidden="true">
-      <path d="M10 170 Q110 140 210 170" stroke="#fff" strokeWidth="6" fill="none" strokeDasharray="14 10" opacity="0.7" />
-      <g transform="translate(14 -4)"><HorseHead /></g>
-      <rect x="166" y="30" width="8" height="120" rx="3" fill="#fff" />
-      <path d="M174 32 L208 44 L174 58 Z" fill="#ffcf3d" stroke="#fff" strokeWidth="3" />
+      <circle cx="150" cy="58" r="40" fill="#fff3c4" stroke="#fff" strokeWidth="4" />
+      <circle cx="138" cy="48" r="7" fill="#f0dc9a" /><circle cx="164" cy="70" r="5" fill="#f0dc9a" />
+      <path d="M20 22 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M200 120 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z M48 70 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="#fff" />
+      <path d="M0 170 Q60 140 110 160 T220 150 V180 H0 Z" fill="#2a1f63" />
+      <g transform="translate(30 40) scale(1.05)"><WolfHead /></g>
     </svg>
   ),
   busfahrer: (

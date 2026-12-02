@@ -18,6 +18,7 @@ export interface GameMeta {
   rules(config: any): Section[];
 }
 
+export const ROLE_LABEL: Record<string, string> = { seherin: 'Seherin', hexe: 'Hexe', jaeger: 'Jäger', heiler: 'Heiler', amor: 'Amor', maedchen: 'Kleines Mädchen' };
 const NO_DRINK = 'Trinken ist immer freiwillig: Wasser, Softdrinks oder einfach Punkte zählen funktioniert genauso.';
 
 export const CATALOG: GameMeta[] = [
@@ -32,13 +33,25 @@ export const CATALOG: GameMeta[] = [
     ],
   },
   {
-    id: 'pferderennen', name: 'Pferderennen', short: 'Vier Farben, vier Pferde. Wer setzt auf den Sieger?',
-    min: 2, max: 12, groupText: '2–12 Personen', color: '#f28a1d', hasPrivate: false,
-    variant: (c) => `Strecke ${c.trackLength} Felder${c.hurdles ? ', mit Hürdenkarten' : ''}.`,
+    id: 'werwolf', name: 'Werwolf', short: 'Nachts jagen die Wölfe, tagsüber sucht das Dorf die Schuldigen.',
+    min: 5, max: 18, groupText: '6–16 Personen', color: '#5b3fd1', hasPrivate: true,
+    variant: (c) => {
+      const roles = Object.entries(c.roles).filter(([, on]) => on).map(([r]) => ROLE_LABEL[r]).join(', ');
+      return `${c.narrator ? 'Mit Spielleitung' : 'Die App erzählt'}; Werwölfe: ${c.wolves || 'automatisch'}; Sonderrollen: ${roles || 'keine'}${c.hauptmann ? '; mit Hauptmann' : ''}${c.wolvesWinOnParity ? '; Wölfe gewinnen bei Gleichstand der Zahl' : ''}.`;
+    },
     rules: (c) => [
-      { title: 'Vorbereitung', items: ['Die vier Asse sind die Pferde: ♥ Herz, ♦ Karo, ♠ Pik, ♣ Kreuz.', 'Jede Person wählt ein Pferd. Mehrere dürfen dasselbe wählen. Es gibt keine Einsätze.'] },
-      { title: 'Rennen', items: ['Reihum wird eine Karte aufgedeckt. Das Pferd mit dieser Farbe läuft ein Feld vor.', c.hurdles ? `Am Rand liegen ${c.trackLength - 1} verdeckte Hürdenkarten. Haben alle Pferde ein Feld erreicht, wird die Hürde aufgedeckt – das Pferd dieser Farbe muss ein Feld zurück.` : 'Keine Hürdenkarten.', `Wer zuerst Feld ${c.trackLength} erreicht, gewinnt. Alle, die auf dieses Pferd gesetzt haben, jubeln.`] },
-      { title: 'Hinweis', items: [NO_DRINK] },
+      { title: 'Ziel', items: ['Das Dorf gewinnt, wenn alle Werwölfe tot sind.', c.wolvesWinOnParity ? 'Die Werwölfe gewinnen, sobald sie mindestens so viele sind wie alle anderen zusammen.' : 'Die Werwölfe gewinnen, wenn niemand außer ihnen übrig ist.', 'Sind ein Werwolf und ein Dorfmitglied verliebt und als Letzte übrig, gewinnt die Liebe.'] },
+      { title: 'Spielleitung', items: [c.narrator ? 'Eine Person ist Spielleitung: Sie spielt nicht mit, sieht alle Rollen, liest die Ansagen vor und schaltet weiter.' : 'Die App ist die Spielleitung: Sie sagt per Sprachausgabe an, wer erwacht und einschläft, und schaltet automatisch weiter, sobald alle gehandelt haben.', 'Online sieht jede Person auf dem eigenen Handy ihre Rolle, ihre Infos und wer gestorben ist. Auf einem Handy wird das Gerät für geheime Momente weitergegeben.'] },
+      { title: 'Nacht (in dieser Reihenfolge)', items: [
+        ...(c.roles.amor ? ['Nur Nacht 1 – Amor verliebt zwei Personen; die Verliebten erkennen einander.'] : []),
+        ...(c.roles.heiler ? [`Heiler schützt eine Person vor den Werwölfen${c.healerSameTwice ? '' : ' (nicht zweimal hintereinander dieselbe)'}${c.healerSelf ? ', auch sich selbst' : ''}.`] : []),
+        ...(c.roles.seherin ? ['Seherin sieht die Rolle einer Person.'] : []),
+        'Werwölfe wählen gemeinsam ein Opfer (Mehrheit, bei Gleichstand das Los).',
+        ...(c.roles.maedchen ? [`Kleines Mädchen darf währenddessen blinzeln: Es erkennt einen Werwolf, wird aber mit ${c.girlRisk} % Wahrscheinlichkeit entdeckt – dann kennen die Werwölfe es.`] : []),
+        ...(c.roles.hexe ? ['Hexe sieht das Opfer und kann einmal im Spiel heilen und einmal vergiften.'] : []),
+      ] },
+      { title: 'Tag', items: [`Am Morgen erfahren alle, wer gestorben ist${c.revealRoles ? ' – und welche Rolle die Person hatte' : ''}.`, ...(c.hauptmann ? ['Am ersten Tag wird ein Hauptmann gewählt. Seine Stimme zählt doppelt, bei Gleichstand entscheidet er. Stirbt er, bestimmt er eine Nachfolge.'] : []), 'Dann diskutiert das Dorf und stimmt ab. Wer die meisten Stimmen hat, wird verurteilt. Gleichstand ohne Hauptmann: niemand stirbt.', ...(c.roles.jaeger ? ['Stirbt der Jäger, nimmt er sofort eine Person mit.'] : []), ...(c.roles.amor ? ['Stirbt eine verliebte Person, stirbt die andere vor Kummer.'] : [])] },
+      { title: 'Rollen', items: ['Dorfbewohner – keine Nachtaktion, aber eine Stimme.', 'Werwolf – kennt die anderen Wölfe und jagt nachts.', 'Seherin, Hexe, Jäger, Heiler, Amor, Kleines Mädchen – siehe oben.', 'Hauptmann – keine Karte, sondern ein Titel, den das Dorf vergibt.', 'Werwolf ist ein reines Rollenspiel: Es gibt keine Trinkregeln.'] },
     ],
   },
   {

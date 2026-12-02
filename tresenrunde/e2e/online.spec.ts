@@ -98,7 +98,7 @@ test('Mäxchen online: anderer Client empfängt den privaten Wurf nicht', async 
 });
 
 test('Alle übrigen Spiele online: Einstieg und ein gültiger Zug mit Aktualisierung beim anderen', async ({ browser }) => {
-  const { host, hostCtx, link } = await hostLobby(browser, 'pferderennen');
+  const { host, hostCtx, link } = await hostLobby(browser, 'kingscup');
   const { page: guest, ctx } = await joinByLink(browser, link, 'Gustav');
   const { page: third, ctx: ctx3 } = await joinByLink(browser, link, 'Tara');
   accept(host);
@@ -113,13 +113,6 @@ test('Alle übrigen Spiele online: Einstieg und ein gültiger Zug mit Aktualisie
     await host.getByRole('button', { name: /Runde abbrechen|Anderes Spiel wählen/ }).click();
     await expect(guest.getByText('Warte, bis der Host')).toBeVisible();
   };
-
-  // Pferderennen
-  await startGame('pferderennen');
-  for (const p of [host, guest, third]) await p.getByRole('button', { name: /Karo/ }).click();
-  await host.getByRole('button', { name: 'Karte aufdecken' }).click();
-  await expect(guest.getByText(/läuft ein Feld vor/)).toBeVisible();
-  await back();
 
   // Busfahrer: private Hand nur beim Spieler
   await startGame('busfahrer');
@@ -175,4 +168,99 @@ test('Doppelklick erzeugt nur einen Zug', async ({ browser }) => {
   await expect(guest.getByText('51 Karten übrig')).toBeVisible();
   await expect(guest.getByRole('button', { name: 'Karte ziehen' })).toBeEnabled();
   await hostCtx.close(); await ctx.close();
+});
+
+test('Werwolf online: fünf Geräte, jede Person sieht nur die eigene Rolle, Nacht läuft synchron', async ({ browser }) => {
+  const { host, hostCtx, link } = await hostLobby(browser, 'werwolf');
+  const pages: Page[] = [host];
+  const ctxs = [hostCtx];
+  const frames: string[][] = [[]];
+  for (const n of ['Bo', 'Cem', 'Dana', 'Emil']) {
+    const ctx = await browser.newContext();
+    const pg = await ctx.newPage();
+    const f: string[] = [];
+    pg.on('websocket', (ws) => ws.on('framereceived', (fr) => f.push(String(fr.payload))));
+    await pg.goto(link);
+    await pg.getByLabel('Dein Name').fill(n);
+    await pg.getByRole('button', { name: 'Beitreten' }).click();
+    pages.push(pg); ctxs.push(ctx); frames.push(f);
+  }
+  await expect(host.getByTestId('lobby-players')).toContainText('Emil');
+  await host.getByTestId('start').click();
+
+  const roles: string[] = [];
+  for (const pg of pages) {
+    await pg.getByTestId('role-hidden').click();
+    roles.push((await pg.getByTestId('role-card').getAttribute('data-role'))!);
+    await pg.getByRole('button', { name: 'Ich bin bereit' }).click();
+  }
+  expect(roles.filter((r) => r === 'werwolf')).toHaveLength(1);
+  await expect(host.getByTestId('ww-announce')).toContainText('Die Nacht bricht herein');
+
+  // Datenschutz: Nicht-Wölfe empfangen keine fremden Rollen
+  for (let i = 1; i < pages.length; i++) {
+    if (roles[i] === 'werwolf') continue;
+    for (const f of frames[i].filter((x) => x.startsWith('42["room"') && x.includes('"phase"'))) {
+      const snap = JSON.parse(f.slice(2))[1];
+      const known = (snap.view.roles as (string | null)[]).filter((r) => r !== null);
+      expect(known).toEqual([roles[i]]);
+      expect(snap.view.wolfVotes).toBeNull();
+      if (snap.view.phase === 'night') expect(snap.gameStatus.actor).toBeNull();
+    }
+  }
+
+  // Nacht durchspielen: jede Person handelt auf dem eigenen Gerät
+  for (let round = 0; round < 12; round++) {
+    if (await host.getByTestId('ww-announce').textContent().then((t) => t!.includes('Es wird Morgen'))) break;
+    for (const pg of pages) {
+      const heading = pg.locator('.ww-body .h2').first();
+      if (!(await heading.isVisible().catch(() => false))) continue;
+      const nothing = pg.getByRole('button', { name: 'Nichts tun' });
+      if (await nothing.isVisible()) { await nothing.click(); continue; }
+      const weiter = pg.getByRole('button', { name: 'Weiter', exact: true });
+      if (await weiter.isVisible()) { await weiter.click(); continue; }
+      const opt = pg.locator('.ww-pick:not(.on)').filter({ hasNotText: '(du)' }).first();
+      if (await opt.isVisible().catch(() => false)) await opt.click();
+    }
+    await host.waitForTimeout(300);
+  }
+  for (const pg of pages) await expect(pg.getByTestId('ww-announce')).toContainText('Es wird Morgen');
+  for (let i = 1; i < pages.length; i++) {
+    for (const f of frames[i].filter((x) => x.startsWith('42["room"') && x.includes('"phase":"night"'))) {
+      const snap = JSON.parse(f.slice(2))[1];
+      expect(snap.gameStatus.actor).toBeNull();
+      if (roles[i] !== 'werwolf' && snap.view.alive[i]) expect(snap.view.wolfVotes).toBeNull();
+      if (roles[i] !== 'hexe' && roles[i] !== 'werwolf' && snap.view.alive[i]) expect(snap.view.wolfTarget).toBeNull();
+    }
+  }
+
+  // Reload: zurück im Spiel mit derselben Rolle
+  await pages[2].reload();
+  await expect(pages[2].getByTestId('ww-announce')).toContainText('Es wird Morgen');
+  await host.getByRole('button', { name: 'Weiter zum Tag' }).click();
+  await expect(pages[3].getByText(/Wer wird Hauptmann|war der Jäger|gewinnt/).first()).toBeVisible();
+  for (const c of ctxs) await c.close();
+});
+
+test('Werwolf online mit Spielleitung: Host spielt nicht mit und sieht alle Rollen', async ({ browser }) => {
+  const { host, hostCtx, link } = await hostLobby(browser, 'werwolf');
+  const ctxs = [hostCtx];
+  const players: Page[] = [];
+  for (const n of ['Bo', 'Cem', 'Dana', 'Emil', 'Fe']) {
+    const { page, ctx } = await joinByLink(browser, link, n);
+    players.push(page); ctxs.push(ctx);
+  }
+  await expect(host.getByTestId('lobby-players')).toContainText('Fe');
+  await host.getByText('Variante anpassen').click();
+  await host.getByRole('button', { name: /Eine Person als Spielleitung/ }).click();
+  await host.getByTestId('start').click();
+  await expect(host.getByText('Alle Rollen im Überblick')).toBeVisible();
+  await expect(host.locator('.ww-vil')).toHaveCount(5);
+  await expect(host.locator('.ww-vil').filter({ hasText: 'Hanna' })).toHaveCount(0);
+  for (const pg of players) await pg.getByRole('button', { name: 'Ich bin bereit' }).click();
+  await expect(host.getByText('5 von 5 sind bereit')).toBeVisible();
+  await host.getByRole('button', { name: 'Erste Nacht beginnen' }).click();
+  await expect(players[0].getByTestId('ww-announce')).toContainText('Die Nacht bricht herein');
+  await expect(host.getByText('Vorlesen:')).toBeVisible();
+  for (const c of ctxs) await c.close();
 });

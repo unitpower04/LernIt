@@ -28,7 +28,25 @@ export const KINGS_CUP_DEFAULT_RULES: Record<Rank, KingsRule> = {
   K: { title: 'König', text: 'Du darfst dir eine Mini-Aufgabe für die Runde ausdenken. Beim vierten König ist Schluss.' },
 };
 
-export interface PferdeConfig { trackLength: number; hurdles: boolean }
+export interface WerwolfConfig {
+  /** true: eine Person ist Spielleitung (spielt nicht mit). false: die App erzählt und sagt an. */
+  narrator: boolean;
+  /** 0 = automatisch (etwa jede vierte Person). */
+  wolves: number;
+  roles: { seherin: boolean; hexe: boolean; jaeger: boolean; heiler: boolean; amor: boolean; maedchen: boolean };
+  /** Hauptmann wird am ersten Tag gewählt, Stimme zählt doppelt, entscheidet Gleichstände. */
+  hauptmann: boolean;
+  /** Rolle Verstorbener wird allen gezeigt. */
+  revealRoles: boolean;
+  /** Werwölfe gewinnen, sobald sie mindestens so viele sind wie alle anderen. */
+  wolvesWinOnParity: boolean;
+  healerSameTwice: boolean;
+  healerSelf: boolean;
+  /** Risiko in Prozent, dass das Kleine Mädchen beim Blinzeln entdeckt wird. */
+  girlRisk: number;
+  /** Tote sehen online alle Rollen (Geistermodus). */
+  deadSeeAll: boolean;
+}
 export interface BusfahrerConfig {
   /** Gleicher Wert bei Höher/Tiefer bzw. Innen/Außen zählt als falsch. */
   equalCountsWrong: boolean;
@@ -43,7 +61,12 @@ export interface SchockenConfig { deckel: number }
 
 export const DEFAULT_CONFIG = {
   kingscup: { endOnFourthKing: true, rules: KINGS_CUP_DEFAULT_RULES } as KingsCupConfig,
-  pferderennen: { trackLength: 7, hurdles: true } as PferdeConfig,
+  werwolf: {
+    narrator: false, wolves: 0,
+    roles: { seherin: true, hexe: true, jaeger: true, heiler: true, amor: true, maedchen: true },
+    hauptmann: true, revealRoles: true, wolvesWinOnParity: true, healerSameTwice: false, healerSelf: true,
+    girlRisk: 25, deadSeeAll: true,
+  } as WerwolfConfig,
   busfahrer: { equalCountsWrong: true, finaleCards: 5, finaleMaxAttempts: 3 } as BusfahrerConfig,
   maexchen: { lives: 3, maexchenLoss: 2 } as MaexchenConfig,
   nochnie: { categories: ['locker', 'peinlich'], rounds: 15 } as NochNieConfig,

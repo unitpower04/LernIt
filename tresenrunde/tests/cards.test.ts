@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { kingscup } from '../shared/games/kingscup';
-import { pferderennen, type PferdeState } from '../shared/games/pferderennen';
 import { busfahrer, type BusState } from '../shared/games/busfahrer';
 import { DEFAULT_CONFIG } from '../shared/rules';
 import { seeded } from '../shared/rng';
@@ -31,48 +30,6 @@ describe('Kings Cup', () => {
     const v = kingscup.view(s, 0) as any;
     expect(v.deck).toBeUndefined();
     expect(v.deckCount).toBe(52);
-  });
-});
-
-describe('Pferderennen', () => {
-  const card = (s: Card['s']): Card => ({ r: '7', s });
-  it('bewegt das Pferd der aufgedeckten Farbe und kürt einen Sieger', () => {
-    let s = pferderennen.setup(['A', 'B'], { trackLength: 3, hurdles: false }, 'online', seeded(1));
-    expect(() => pferderennen.action(s, 0, { type: 'draw' }, ctx())).toThrow(/Pferd/);
-    s = pferderennen.action(s, 0, { type: 'pick', suit: 'H' }, ctx());
-    s = pferderennen.action(s, 1, { type: 'pick', suit: 'H' }, ctx());
-    expect(s.phase).toBe('race');
-    // Stapel festlegen: pop() zieht von hinten.
-    s = { ...s, deck: [card('S'), card('H'), card('H'), card('D'), card('H')] } as PferdeState;
-    s = pferderennen.action(s, 0, { type: 'draw' }, ctx());
-    expect(s.pos.H).toBe(1);
-    expect(() => pferderennen.action(s, 0, { type: 'draw' }, ctx())).toThrow(/B deckt/);
-    s = pferderennen.action(s, 1, { type: 'draw' }, ctx());
-    s = pferderennen.action(s, 0, { type: 'draw' }, ctx());
-    s = pferderennen.action(s, 1, { type: 'draw' }, ctx());
-    expect(s.winner).toBe('H');
-    expect(pferderennen.status(s).over).toBe(true);
-  });
-  it('Hürde schickt ein Pferd zurück, wenn alle das Feld erreicht haben', () => {
-    let s = pferderennen.setup(['A', 'B'], { trackLength: 5, hurdles: true }, 'local', seeded(4));
-    s = pferderennen.action(s, 0, { type: 'pick', suit: 'C' }, ctx());
-    s = pferderennen.action(s, 1, { type: 'pick', suit: 'D' }, ctx());
-    s = { ...s, hurdles: [card('S'), card('S'), card('S'), card('S')], deck: [card('C'), card('S'), card('D'), card('H')] } as PferdeState;
-    for (let i = 0; i < 3; i++) s = pferderennen.action(s, s.turn, { type: 'draw' }, ctx());
-    expect(s.pos).toEqual({ H: 1, D: 1, S: 1, C: 0 });
-    s = pferderennen.action(s, s.turn, { type: 'draw' }, ctx());
-    expect(s.hurdleOpen[0]).toBe(true);
-    expect(s.pos.S).toBe(0);
-    expect(s.events.map((e) => e.kind)).toEqual(['move', 'back']);
-    expect((pferderennen.view(s, 0) as any).hurdles[1]).toBeNull();
-  });
-  it('kompletter Ablauf bis zum Zieleinlauf', () => {
-    const rng = seeded(9);
-    const s0 = pferderennen.setup(['A', 'B', 'C'], DEFAULT_CONFIG.pferderennen, 'online', rng);
-    const { state } = playUntilOver(pferderennen, s0, (s, actor) =>
-      s.phase === 'pick' ? { seat: actor, action: { type: 'pick', suit: 'S' } } : { action: { type: 'draw' } }, rng);
-    expect(state.winner).not.toBeNull();
-    expect(state.pos[state.winner!]).toBe(DEFAULT_CONFIG.pferderennen.trackLength);
   });
 });
 

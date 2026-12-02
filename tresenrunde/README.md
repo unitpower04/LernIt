@@ -27,6 +27,7 @@ npm run check      # Typecheck, Tests, Build, E2E
 | `shared/brand.ts` | **Name der App** (`APP_NAME`) – nur hier ändern |
 | `shared/rules.ts` | **Standardregeln und Hausvarianten** aller Spiele (zentral) |
 | `shared/catalog.ts` | Spielnamen, Gruppengrößen, Beschreibungen, Anleitungstexte (lesen die aktive Variante aus) |
+| `shared/games/werwolf.ts` | Werwolf: Rollen, Nachtablauf, Ansagetexte, Siegbedingungen (Spielleitung = Sitz `-2`) |
 | `shared/content.ts` | Eigene Aussagen für „Ich hab noch nie“ und Fragen für „Wer würde eher?“ |
 | `shared/games/*.ts` | Spiellogik als reine Funktionen (`setup`, `action`, `view`, `status`) – **dieselbe Logik lokal im Browser und online auf dem Server** |
 | `server/` | Express + Socket.IO auf **einer** Origin; Lobbys flüchtig im Speicher (`rooms.ts`) |
